@@ -1,5 +1,7 @@
 # Doblaje automático al español
 
+<p align="center"><img src="assets/cabecera.svg" alt="Proceso: vídeo → transcribir → personajes → traducir → voces → mezclar → vídeo doblado" width="100%"></p>
+
 Dobla películas al español de forma automática, con una voz distinta para cada personaje, mediante
 transcripción, traducción y síntesis de voz con IA.
 

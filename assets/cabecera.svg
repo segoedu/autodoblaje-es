@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="150" viewBox="0 0 980 150" role="img" aria-label="Proceso: vídeo, transcribir, personajes, traducir, voces, mezclar, vídeo doblado">
+<style>
+.caja{fill:#f6f8fa;stroke:#d0d7de;stroke-width:1.5}
+.fin{fill:#ddf4ff;stroke:#0969da;stroke-width:2}
+.t{font:600 15px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.s{font:12px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#59636e}
+.e{font:30px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.f{stroke:#8c959f;stroke-width:2;fill:none}
+.p{fill:#8c959f}
+@media (prefers-color-scheme: dark){
+.caja{fill:#151b23;stroke:#3d444d}
+.fin{fill:#0c2d6b;stroke:#4493f8}
+.t{fill:#f0f6fc}
+.s{fill:#9198a1}
+.f{stroke:#656c76}
+.p{fill:#656c76}
+}
+</style>
+<rect class="caja" x="14" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="70.0" y="63" text-anchor="middle">🎬</text>
+<text class="t" x="70.0" y="93" text-anchor="middle">Vídeo</text>
+<text class="s" x="70.0" y="113" text-anchor="middle">original</text>
+<line class="f" x1="131" y1="75.0" x2="143" y2="75.0"/>
+<path class="p" d="M149 75.0 l-8 -5 v10 z"/>
+<rect class="caja" x="154" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="210.0" y="63" text-anchor="middle">📝</text>
+<text class="t" x="210.0" y="93" text-anchor="middle">Transcribir</text>
+<text class="s" x="210.0" y="113" text-anchor="middle">Whisper</text>
+<line class="f" x1="271" y1="75.0" x2="283" y2="75.0"/>
+<path class="p" d="M289 75.0 l-8 -5 v10 z"/>
+<rect class="caja" x="294" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="350.0" y="63" text-anchor="middle">👥</text>
+<text class="t" x="350.0" y="93" text-anchor="middle">Personajes</text>
+<text class="s" x="350.0" y="113" text-anchor="middle">pyannote</text>
+<line class="f" x1="411" y1="75.0" x2="423" y2="75.0"/>
+<path class="p" d="M429 75.0 l-8 -5 v10 z"/>
+<rect class="caja" x="434" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="490.0" y="63" text-anchor="middle">🌐</text>
+<text class="t" x="490.0" y="93" text-anchor="middle">Traducir</text>
+<text class="s" x="490.0" y="113" text-anchor="middle">Claude / Hy-MT2</text>
+<line class="f" x1="551" y1="75.0" x2="563" y2="75.0"/>
+<path class="p" d="M569 75.0 l-8 -5 v10 z"/>
+<rect class="caja" x="574" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="630.0" y="63" text-anchor="middle">🗣️</text>
+<text class="t" x="630.0" y="93" text-anchor="middle">Voces</text>
+<text class="s" x="630.0" y="113" text-anchor="middle">IndexTTS</text>
+<line class="f" x1="691" y1="75.0" x2="703" y2="75.0"/>
+<path class="p" d="M709 75.0 l-8 -5 v10 z"/>
+<rect class="caja" x="714" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="770.0" y="63" text-anchor="middle">🎧</text>
+<text class="t" x="770.0" y="93" text-anchor="middle">Mezclar</text>
+<text class="s" x="770.0" y="113" text-anchor="middle">música + voces</text>
+<line class="f" x1="831" y1="75.0" x2="843" y2="75.0"/>
+<path class="p" d="M849 75.0 l-8 -5 v10 z"/>
+<rect class="fin" x="854" y="19" width="112" height="112" rx="12"/>
+<text class="e" x="910.0" y="63" text-anchor="middle">🎬</text>
+<text class="t" x="910.0" y="93" text-anchor="middle">Vídeo</text>
+<text class="s" x="910.0" y="113" text-anchor="middle">doblado ES</text>
+</svg>

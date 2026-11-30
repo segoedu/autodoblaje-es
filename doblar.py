@@ -203,12 +203,12 @@ def modo_indextts(ruta_trabajo):
         kw = {"spk_audio_prompt": f["ref"], "lang": "ES", "verbose": False}
         if f.get("emo") and d["emo_alpha"] > 0:
             kw.update(emo_audio_prompt=f["emo"], emo_alpha=d["emo_alpha"])
-        tmp = ruta.with_name(ruta.stem + ".gen.wav")
+        tmp = ruta.with_name(f"{ruta.stem}.{os.getpid()}.gen.wav")   # único por proceso
 
         def generar(factor):
             tts.infer(text=f["texto"], output_path=str(tmp), duration_factor=round(factor, 3), **kw)
             x, sr = sf.read(tmp, dtype="float32", always_2d=True)
-            tmp.unlink()
+            tmp.unlink(missing_ok=True)
             return x.mean(1), sr
 
         limite = 0.12 * len(f["texto"]) + 1.5      # mucho más largo = posible alucinación
@@ -354,11 +354,11 @@ def buscar_ffmpeg():
 
 
 def ff(*args):
-    subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-y", *map(str, args)], check=True)
+    subprocess.run([FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *map(str, args)], check=True)
 
 
 def ff_pipe(args, entrada=None):
-    r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", *map(str, args)],
+    r = subprocess.run([FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", *map(str, args)],
                        input=entrada, stdout=subprocess.PIPE, check=True)
     return r.stdout
 
@@ -1413,7 +1413,7 @@ def _estirar(x, tempo):
 
 def _medir_loudness(p):
     """Sonoridad integrada (LUFS) y pico verdadero (dBTP) según EBU R128, con el filtro loudnorm."""
-    r = subprocess.run([FFMPEG, "-hide_banner", "-nostats", "-i", str(p), "-af", "loudnorm=print_format=json",
+    r = subprocess.run([FFMPEG, "-nostdin", "-hide_banner", "-nostats", "-i", str(p), "-af", "loudnorm=print_format=json",
                         "-f", "null", "-"], capture_output=True, text=True, errors="replace")
     d = json.loads(re.findall(r"\{[^{}]*\}", r.stderr)[-1])
     return float(d["input_i"]), float(d["input_tp"])
@@ -1517,7 +1517,7 @@ def etapa_mux(w):
                "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest", t)
     else:
         out = Path(ARGS.salida) / f"{Path(ARGS.video).stem}.ES.mkv"
-        info = subprocess.run([FFMPEG, "-hide_banner", "-i", ARGS.video],
+        info = subprocess.run([FFMPEG, "-nostdin", "-hide_banner", "-i", ARGS.video],
                               capture_output=True, text=True, errors="replace").stderr
         na = len(re.findall(r"Stream #\d+:\d+.*?: Audio", info))
         ns = len(re.findall(r"Stream #\d+:\d+.*?: Subtitle", info))

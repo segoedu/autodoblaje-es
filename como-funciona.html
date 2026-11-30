@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de doblar.py</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una sola columna de lectura (~68ch) con "pistas" de mesa de mezcla a todo el ancho
+   para los diagramas; códigos de tiempo y archivos en monoespaciada. */
+:root {
+  --bg: #f4f6f7;
+  --surface: #ffffff;
+  --ink: #16212b;
+  --muted: #5a6873;
+  --line: #d9e0e4;
+  --accent: #0f6e86;      /* azul petróleo: controles, enlaces, etapa activa */
+  --h0: #c8791a;          /* hablante H00 */
+  --h1: #7b5bb5;          /* hablante H01 */
+  --me: #8fa3ad;          /* música y efectos */
+  --ok: #2f7d4f;
+  --warn: #b5651d;
+  --code-bg: #eaeef0;
+  --surface2: #f5f8f9;    /* animación: fondos de cajas y tarjetas */
+  --voice: #0f6e86;       /* diálogo antes de saber quién habla */
+  --mix: #9aa8b0;         /* mezcla original */
+  --film: #26313a; --frame: #3c4a55;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181e; --surface: #18222a; --ink: #e4eaee; --muted: #93a3ae; --line: #2b3a44;
+    --accent: #4fb3cc; --h0: #e6a04a; --h1: #a88ae0; --me: #5f7480; --ok: #5cbf86; --warn: #e39a55;
+    --code-bg: #1f2b34; --surface2: #1d2932; --voice: #4fb3cc; --mix: #6c7d88;
+    --film: #0a0f13; --frame: #24313b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181e; --surface: #18222a; --ink: #e4eaee; --muted: #93a3ae; --line: #2b3a44;
+  --accent: #4fb3cc; --h0: #e6a04a; --h1: #a88ae0; --me: #5f7480; --ok: #5cbf86; --warn: #e39a55;
+  --code-bg: #1f2b34; --surface2: #1d2932; --voice: #4fb3cc; --mix: #6c7d88;
+  --film: #0a0f13; --frame: #24313b; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 48px 80px; display: grid; gap: 64px; }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 1.75rem; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; }
+section { display: grid; gap: 20px; min-width: 0; }
+.eyebrow {
+  font: 500 0.75rem/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent);
+}
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.9em; }
+:not(pre) > code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- pistas (hero) ---- */
+
+/* ---- etapas ---- */
+.stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.stage {
+  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) minmax(0, 15rem); gap: 6px 20px;
+  padding-block: 18px; border-bottom: 1px solid var(--line);
+}
+.stage .n { font: 700 1.5rem/1 var(--f-display); color: var(--accent); padding-top: 2px; }
+.stage .body { display: grid; gap: 6px; min-width: 0; }
+.stage .meta { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); align-content: start; min-width: 0; }
+.stage .meta code { font-size: 0.8rem; word-break: break-all; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  font: 500 0.72rem/1 var(--f-mono); padding: 4px 7px; border-radius: 99px;
+  border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.tag.gpu { color: var(--accent); border-color: var(--accent); }
+.tag.net { color: var(--warn); border-color: var(--warn); }
+@media (max-width: 680px) {
+  .stage { grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .stage .meta { grid-column: 2; }
+}
+
+/* ---- bloques ---- */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.panel ul, .prose ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.rule { font: 500 0.85rem/1.5 var(--f-mono); background: var(--code-bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+
+/* ---- calculadora ---- */
+.calc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 18px; }
+.ctrls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.ctrl { display: grid; gap: 4px; }
+.ctrl label { font-size: 0.85rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.ctrl output { font-family: var(--f-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.bar { overflow-x: auto; }
+.bar svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.bar .tc { font: 400 10px var(--f-mono); fill: var(--muted); }
+.bar .lbl { font: 500 11px var(--f-mono); fill: var(--muted); }
+.verdict { display: flex; flex-wrap: wrap; gap: 10px 28px; font-variant-numeric: tabular-nums; }
+.verdict div { display: grid; gap: 2px; }
+.verdict b { font: 600 1.25rem var(--f-mono); }
+.verdict small { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.pill { display: inline-block; font: 600 0.8rem/1 var(--f-body); padding: 6px 10px; border-radius: 99px; color: #fff; }
+.pill.ok { background: var(--ok); } .pill.warn { background: var(--warn); }
+
+/* ---- tablas y código ---- */
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 0.75rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.cmd { display: grid; gap: 6px; }
+.cmd .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cmd .head span { font-size: 0.9rem; color: var(--muted); }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+  font: 0.86rem/1.55 var(--f-mono);
+}
+button.copy {
+  font: 500 0.78rem var(--f-body); color: var(--accent); background: transparent;
+  border: 1px solid var(--accent); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+}
+button.copy:hover { background: var(--code-bg); }
+.yes { color: var(--ok); font-weight: 600; } .part { color: var(--warn); font-weight: 600; }
+.env { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.env .panel h3 { font-family: var(--f-mono); font-size: 0.95rem; }
+.issue { display: grid; gap: 4px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+.issue:last-child { border-bottom: 0; }
+.issue .err { font: 500 0.82rem var(--f-mono); color: var(--warn); word-break: break-word; }
+footer { color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .calc rect, .calc line { transition: width .15s ease, x .15s ease, x1 .15s ease, x2 .15s ease; }
+}
+
+/* ---- animación del proceso ---- */
+.anim { display: grid; gap: 18px; }
+.monitor { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.screen { overflow-x: auto; }
+#stage { display: block; width: 100%; min-width: 600px; height: auto; }
+.progress { height: 3px; background: var(--line); }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); }
+.info { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: start; }
+@media (max-width: 720px) { .info { grid-template-columns: minmax(0, 1fr); } }
+.caption { display: grid; gap: 6px; min-width: 0; max-width: 66ch; }
+.count { font: 500 0.8rem var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.caption h3 { font: 600 1.35rem/1.2 var(--f-display); }
+.files { display: flex; flex-wrap: wrap; gap: 6px; }
+.files code { font: 500 0.8rem var(--f-mono); color: var(--accent); background: var(--surface2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.anim button {
+  font: 500 0.9rem var(--f-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+}
+.anim button:hover { border-color: var(--accent); }
+.anim button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); min-width: 7.5rem; }
+.anim button:disabled { cursor: default; opacity: .7; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.steps button { width: 100%; height: 100%; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 3px; align-items: baseline; align-content: start; }
+.steps .st-tags { grid-column: 1 / -1; font-size: 0.72rem; line-height: 1.35; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.steps .st-time { font-family: var(--f-mono); color: var(--ink); }
+.steps .st-tags .gpu { color: var(--accent); }
+.steps .st-tags .net { color: var(--warn); }
+.steps b { font: 600 0.85rem var(--f-mono); color: var(--muted); }
+.steps button[aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.steps button[aria-current="step"] b, .steps button.done b { color: var(--accent); }
+.keys { color: var(--muted); font-size: 0.82rem; }
+.keys kbd { font: 500 0.78rem var(--f-mono); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; background: var(--surface); }
+#stage .t-lbl { font: 500 12px var(--f-mono); fill: var(--muted); }
+#stage .t-small { font: 400 11px var(--f-mono); fill: var(--muted); }
+#stage .t-file { font: 500 12px var(--f-mono); fill: var(--accent); }
+#stage .t-word { font: 500 14px var(--f-body); fill: var(--ink); }
+#stage .t-chip { font: 500 12px var(--f-mono); fill: var(--ink); }
+#stage .t-head { font: 700 20px var(--f-display); fill: var(--ink); }
+#stage .t-warn { fill: var(--warn); }
+#stage .t-acc { fill: var(--accent); }
+#stage .chip { fill: var(--surface2); stroke: var(--line); }
+#stage .film { fill: var(--film); } #stage .hole { fill: var(--surface); } #stage .frame { fill: var(--frame); }
+#stage .playhead { stroke: var(--accent); stroke-width: 2; }
+#stage .card { fill: var(--surface2); stroke-width: 1.5; }
+#stage .slot { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+#stage .outline { fill: none; stroke-width: 1.5; stroke-dasharray: 4 3; }
+#stage .box { fill: var(--surface2); stroke: var(--line); }
+#stage .dur-orig { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+#stage .mkv { fill: var(--surface2); stroke: var(--line); stroke-width: 1.5; }
+#stage .row { fill: var(--surface); stroke: var(--line); }
+#stage .row-hi { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="prose" style="display:grid;gap:16px">
+  <div class="eyebrow">doblar.py · cómo funciona</div>
+  <h1>De la película original a una pista doblada al español</h1>
+  <p class="lead">El script separa el diálogo de la música, lo transcribe, distingue quién habla, lo traduce y lo vuelve a decir en español con una voz parecida a la de cada actor. Después encaja cada frase en su hueco y la mezcla sobre el sonido original.</p>
+</header>
+
+<section aria-labelledby="t-anim" class="anim" id="anim">
+  <div class="prose" style="display:grid;gap:8px">
+    <h2 id="t-anim">El proceso en movimiento</h2>
+    <p>Primero, una vista general de lo que le pasa al sonido. Después, las mismas cuatro frases atraviesan las nueve etapas. Avanza sola; puedes pausarla o saltar a cualquier punto.</p>
+  </div>
+  <div class="monitor">
+    <div class="screen">
+      <svg id="stage" viewBox="0 0 960 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cap-title"></svg>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+  </div>
+  <div class="info">
+    <div class="caption" aria-live="polite">
+      <div class="count" id="cap-count"></div>
+      <h3 id="cap-title"></h3>
+      <p id="cap-text"></p>
+      <div class="files" id="cap-files"></div>
+    </div>
+    <div class="controls">
+      <button id="b-prev" type="button">Anterior</button>
+      <button id="b-play" type="button" class="primary">Pausa</button>
+      <button id="b-next" type="button">Siguiente</button>
+    </div>
+  </div>
+  <ol class="steps" id="steps"></ol>
+  <p class="keys">Con el foco en la animación: <kbd>Espacio</kbd> pausa o reanuda y <kbd>←</kbd> <kbd>→</kbd> cambian de etapa. Los tiempos están acelerados; los valores de tono son de ejemplo.</p>
+</section>
+
+<section aria-labelledby="t-etapas">
+  <div class="prose" style="display:grid;gap:8px">
+    <h2 id="t-etapas">Las nueve etapas</h2>
+    <p>Se ejecutan en este orden. Cada una guarda su resultado en la carpeta de trabajo (<code>salida/&lt;vídeo&gt;/</code>), y la siguiente parte de ese archivo. Los tiempos son aproximados para una película de unas dos horas en la H100 del servidor.</p>
+  </div>
+  <ol class="stages">
+    <li class="stage">
+      <div class="n">1</div>
+      <div class="body"><h3>Extraer</h3><p>ffmpeg saca la pista de audio del vídeo y la convierte a estéreo a 44,1 kHz. El 5.1 original se mezcla a dos canales.</p><div class="tags"><span class="tag">ffmpeg</span><span class="tag">~1 min</span></div></div>
+      <div class="meta">Sale<code>audio_orig.wav</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">2</div>
+      <div class="body"><h3>Separar</h3><p>Demucs (modelo <code>htdemucs</code>) divide el sonido en voces y el resto. El diálogo irá a Whisper y servirá de muestra de cada actor; el resto es el fondo sobre el que se pone el español. Procesa bloques de 10 minutos con 5 segundos de solape para no dejar cortes.</p><div class="tags"><span class="tag gpu">GPU</span><span class="tag">Demucs</span><span class="tag">5–15 min</span></div></div>
+      <div class="meta">Sale<code>voz.wav</code><code>fondo.wav</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">3</div>
+      <div class="body"><h3>Transcribir</h3><p>faster-whisper (<code>large-v3</code>) escucha solo el diálogo, detecta el idioma y escribe cada frase con la hora de cada palabra. Un filtro de actividad de voz evita que «oiga» frases en los silencios. Después, un modelo wav2vec2 hace un alineado forzado y recoloca cada palabra en su instante exacto (Whisper falla unos ±200 ms).</p><div class="tags"><span class="tag gpu">GPU</span><span class="tag">venv-whisper + wav2vec2</span><span class="tag">12–25 min</span></div></div>
+      <div class="meta">Sale<code>voz_16k.wav</code><code>transcripcion.json</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">4</div>
+      <div class="body"><h3>Diarizar</h3><p>pyannote decide quién habla en cada momento y agrupa por timbre. Los hablantes se numeran por tiempo de habla: <code>H00</code> es quien más habla. Luego cada palabra se asigna a su hablante con la versión «exclusiva» (un solo hablante en cada instante) y las frases se parten donde cambia la voz.</p><div class="tags"><span class="tag gpu">GPU</span><span class="tag">pyannote</span><span class="tag net">HF_TOKEN</span><span class="tag">3–8 min</span></div></div>
+      <div class="meta">Sale<code>turnos.json</code><code>segmentos_hablantes.json</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">5</div>
+      <div class="body"><h3>Traducir</h3><p>Por defecto Hy-MT2-7B de Tencent, gratis y en la GPU: ve las seis frases anteriores como contexto y recibe la duración de cada frase. Si hay <code>ANTHROPIC_API_KEY</code>, Claude lee el guion completo y adapta cada frase a su duración. Lo que falle se rellena con Hy-MT2 y, en último caso, con NLLB.</p><div class="tags"><span class="tag gpu">GPU</span><span class="tag">Hy-MT2 / Claude / NLLB</span><span class="tag">10–25 min</span></div></div>
+      <div class="meta">Sale<code>segmentos.json</code><code>subtitulos_orig.srt</code><code>subtitulos_es.srt</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">6</div>
+      <div class="body"><h3>Voces</h3><p>Para cada hablante reúne unos 15 segundos de diálogo limpio y estima su tono, para saber si su voz es grave o aguda. Esa muestra da el timbre que se clonará.</p><div class="tags"><span class="tag">librosa</span><span class="tag">&lt;1 min</span></div></div>
+      <div class="meta">Sale<code>voces.json</code><code>ref/H00.wav …</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">7</div>
+      <div class="body"><h3>TTS</h3><p>IndexTTS 2.5 dice cada frase en español con el timbre de su hablante y la emoción de la frase original (risas, llantos). Con <code>--muestra-timbre espanol</code>, el timbre se toma de una muestra en español grabada antes con XTTS: acento más nativo, pero menos emoción. Si una frase no cabe en su hueco, la vuelve a generar más rápida con naturalidad. Es la etapa más larga.</p><div class="tags"><span class="tag gpu">GPU</span><span class="tag">IndexTTS 2.5 / XTTS / edge</span><span class="tag">20–40 min</span></div></div>
+      <div class="meta">Sale<code>tts/00000_&lt;huella&gt;.wav …</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">8</div>
+      <div class="body"><h3>Mezclar</h3><p>Coloca cada frase en su código de tiempo, la acelera con Rubber Band si aún no cabe, iguala su volumen al del diálogo original en ese tramo y la suma al fondo. Al final ajusta la sonoridad (EBU R128) para que suene igual de fuerte que la pista original.</p><div class="tags"><span class="tag">Rubber Band + ffmpeg</span><span class="tag">5–10 min</span></div></div>
+      <div class="meta">Sale<code>mezcla.wav</code><code>audio_es.m4a</code></div>
+    </li>
+    <li class="stage">
+      <div class="n">9</div>
+      <div class="body"><h3>Mux</h3><p>Añade al vídeo la pista española (marcada por defecto) y los subtítulos, sin recodificar la imagen ni el audio original. En modo prueba crea en su lugar un vídeo a 720p del fragmento.</p><div class="tags"><span class="tag">ffmpeg</span><span class="tag">1–3 min</span></div></div>
+      <div class="meta">Sale<code>salida/&lt;vídeo&gt;.ES.mkv</code><code>prueba.mp4</code></div>
+    </li>
+  </ol>
+</section>
+
+<section aria-labelledby="t-hablantes">
+  <h2 id="t-hablantes" class="prose">Cómo consigue una voz por personaje</h2>
+  <p class="prose">pyannote no sabe nombres de personajes: agrupa fragmentos que suenan a la misma persona. El script cruza eso con las palabras de Whisper en tres pasos.</p>
+  <div class="two">
+    <div class="panel">
+      <h3>1. Cada palabra, a su hablante</h3>
+      <p>Se busca el turno de pyannote que más se solapa con la palabra. Si ninguno la toca, se usa el turno más cercano.</p>
+    </div>
+    <div class="panel">
+      <h3>2. Partir y limpiar</h3>
+      <p>Las palabras seguidas del mismo hablante forman una frase. Un trozo diminuto se une a su vecino para no crear frases sueltas absurdas:</p>
+      <div class="rule">menos de 2 palabras o menos de 0,6 s → se une</div>
+    </div>
+    <div class="panel">
+      <h3>3. Muestra de cada voz</h3>
+      <p>Solo turnos en los que nadie más habla a la vez:</p>
+      <div class="rule">turnos ≥ 1,5 s · hasta 10 s cada uno · total ≈ 15 s</div>
+      <p>Con menos de 3 s de muestra no se clona, y ese hablante no tiene muestra propia: IndexTTS clona su propia frase (con XTTS, una voz predefinida).</p>
+    </div>
+  </div>
+  <p class="prose">El tono estimado solo se usa con <code>--motor-voz edge</code>: por debajo de 165 Hz se elige una voz masculina de Microsoft; por encima, una femenina. Todo queda en <code>voces.json</code>, donde se puede cambiar a mano.</p>
+</section>
+
+<section aria-labelledby="t-tiempo">
+  <div class="prose" style="display:grid;gap:8px">
+    <h2 id="t-tiempo">Cómo encaja cada frase en su hueco</h2>
+    <p>El español suele ser más largo que el inglés. Cada frase tiene un hueco que empieza donde empezaba la original. Puede pasarse 0,6 s de su final, pero nunca pisar la frase siguiente. Si aun así no cabe, se acelera sin cambiar el tono, como mucho hasta ×1,35 en total: primero IndexTTS la genera más rápida y, si hace falta, Rubber Band remata. Mueve los controles para verlo.</p>
+  </div>
+  <div class="calc">
+    <div class="ctrls">
+      <div class="ctrl"><label for="c-orig">Duración de la frase original <output id="o-orig"></output></label><input id="c-orig" type="range" min="0.5" max="6" step="0.1" value="2.0"></div>
+      <div class="ctrl"><label for="c-gap">Silencio hasta la frase siguiente <output id="o-gap"></output></label><input id="c-gap" type="range" min="0" max="3" step="0.05" value="0.3"></div>
+      <div class="ctrl"><label for="c-tts">Duración de la frase en español <output id="o-tts"></output></label><input id="c-tts" type="range" min="0.3" max="8" step="0.1" value="2.9"></div>
+    </div>
+    <div class="bar">
+      <svg id="viz" viewBox="0 0 640 120" xmlns="http://www.w3.org/2000/svg" aria-label="Línea de tiempo de la frase"></svg>
+    </div>
+    <div class="verdict" aria-live="polite">
+      <div><small>Hueco disponible</small><b id="v-slot"></b></div>
+      <div><small>Aceleración</small><b id="v-tempo"></b></div>
+      <div><small>Duración final</small><b id="v-final"></b></div>
+      <div style="align-self:center"><span id="v-pill" class="pill ok"></span></div>
+    </div>
+    <div class="rule">hueco = máx(0,3 ; mín(inicio_siguiente − 0,05 ; fin + 0,6) − inicio)<br>aceleración = mín(duración_es / hueco ; 1,35) si duración_es &gt; hueco × 1,02</div>
+  </div>
+  <p class="prose">Antes de medir se recortan los silencios del principio y del final del audio generado. El volumen se iguala al del diálogo original en ese tramo, sin multiplicar por menos de 0,1 ni por más de 4, para conservar los gritos y los susurros. Cada frase entra y sale con un fundido de 10 ms para evitar chasquidos.</p>
+</section>
+
+<section aria-labelledby="t-entornos">
+  <h2 id="t-entornos" class="prose">Dos entornos de Python en el mismo servidor</h2>
+  <p class="prose">torch está compilado para CUDA 13 y faster-whisper necesita CUDA 12. Si las dos versiones de cuBLAS y cuDNN se cargan en el mismo proceso, se mezclan y fallan. Por eso Whisper corre aparte, en un subproceso con sus propias librerías.</p>
+  <div class="env">
+    <div class="panel">
+      <h3>Python principal (~/.local)</h3>
+      <ul><li>torch 2.13 + CUDA 13, cuDNN 9.20</li><li>Demucs, pyannote, alineado wav2vec2, NLLB, XTTS</li><li>Hy-MT2 va en <code>venv-mt</code> (transformers 5) e IndexTTS 2.5 en <code>index-tts/.venv</code> (torch 2.8)</li><li>Al arrancar, el script se relanza con <code>LD_LIBRARY_PATH</code> apuntando solo a las librerías de torch</li></ul>
+    </div>
+    <div class="panel">
+      <h3>venv-whisper/</h3>
+      <ul><li>faster-whisper (CTranslate2)</li><li>cuBLAS de CUDA 12 + cuDNN 9 propios</li><li>Se lanza como <code>doblar.py --_whisper</code> y devuelve un JSON</li></ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="t-uso">
+  <h2 id="t-uso" class="prose">Cómo usarlo</h2>
+  <div class="cmd">
+    <div class="head"><span>1. Instalar y comprobar (una vez)</span><button class="copy" type="button">Copiar</button></div>
+<pre>bash instalar.sh
+export HF_TOKEN=hf_xxx COQUI_TOS_AGREED=1
+python doblar.py --diagnostico</pre>
+  </div>
+  <div class="cmd">
+    <div class="head"><span>2. Probar con 3 minutos</span><button class="copy" type="button">Copiar</button></div>
+<pre>python doblar.py "video.mkv" --inicio 00:20:00 --duracion 180</pre>
+  </div>
+  <div class="cmd">
+    <div class="head"><span>3. Película completa hasta la traducción, para revisarla</span><button class="copy" type="button">Copiar</button></div>
+<pre>nohup python doblar.py "video.mkv" --hasta traducir &gt; doblaje.log 2&gt;&amp;1 &amp;
+tail -f doblaje.log</pre>
+  </div>
+  <div class="cmd">
+    <div class="head"><span>4. Terminar (voces, mezcla y vídeo)</span><button class="copy" type="button">Copiar</button></div>
+<pre>nohup python doblar.py "video.mkv" &gt; doblaje.log 2&gt;&amp;1 &amp;</pre>
+  </div>
+  <div class="cmd">
+    <div class="head"><span>Después de corregir segmentos.json o voces.json</span><button class="copy" type="button">Copiar</button></div>
+<pre>python doblar.py "video.mkv" --desde tts</pre>
+  </div>
+
+  <div class="table">
+    <table>
+      <thead><tr><th>Opción</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>--inicio</code> <code>--duracion</code></td><td>Procesar solo un fragmento y crear <code>prueba.mp4</code></td></tr>
+        <tr><td><code>--hasta ETAPA</code></td><td>Parar después de esa etapa, por ejemplo <code>traducir</code> para revisar</td></tr>
+        <tr><td><code>--desde ETAPA</code></td><td>Rehacer esa etapa y todas las siguientes</td></tr>
+        <tr><td><code>--hablantes N</code>, <code>--min-hablantes</code>, <code>--max-hablantes</code></td><td>Ayudar a pyannote si detecta demasiados o muy pocos personajes</td></tr>
+        <tr><td><code>--traductor hymt|claude|nllb|google</code></td><td>Elegir traductor (por defecto Claude si hay clave, si no Hy-MT2)</td></tr>
+        <tr><td><code>--variante latam|es</code></td><td>Español latino neutro o de España (con Claude)</td></tr>
+        <tr><td><code>--motor-voz indextts|xtts|edge</code></td><td>IndexTTS 2.5 (por defecto), XTTS v2 o voces de Microsoft por internet</td></tr><tr><td><code>--emocion 0.8</code></td><td>Cuánto copia IndexTTS la emoción de la frase original (0 = nada)</td></tr><tr><td><code>--muestra-timbre original|espanol</code></td><td>Clonar del actor original (por defecto, más emotivo) o de una muestra en español hecha con XTTS (acento más nativo, menos emoción)</td></tr><tr><td><code>--lufs orig|-23|no</code></td><td>Sonoridad final: como el original, un valor fijo o sin ajustar</td></tr>
+        <tr><td><code>--max-velocidad 1.35</code></td><td>Aceleración máxima para que una frase quepa</td></tr>
+        <tr><td><code>--voz-original 0.15</code></td><td>Dejar el diálogo original muy bajo debajo, estilo voice-over</td></tr>
+        <tr><td><code>--sin-separar</code>, <code>--sin-diarizar</code></td><td>Saltarse Demucs, o usar una sola voz para todos</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="t-reanudar">
+  <div class="prose" style="display:grid;gap:8px">
+    <h2 id="t-reanudar">Si se corta a mitad</h2>
+    <p>Relanza el mismo comando, sin <code>--desde</code>. Todo se escribe primero en un archivo temporal y solo se renombra al terminar, así que un corte nunca deja algo que parezca acabado.</p>
+  </div>
+  <div class="table">
+    <table>
+      <thead><tr><th>Se cortó en</th><th>Al relanzar</th></tr></thead>
+      <tbody>
+        <tr><td>Una etapa ya terminada</td><td class="yes">Se salta</td></tr>
+        <tr><td>TTS</td><td class="yes">Sigue por la frase donde iba. Cada frase tiene su archivo, con una huella del texto y de la voz</td></tr>
+        <tr><td>Separar, transcribir, diarizar, traducir, voces</td><td class="part">Repite esa etapa entera</td></tr>
+        <tr><td>Mezclar, mux</td><td class="part">Se repiten siempre (pocos minutos)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose">Al cambiar el texto de una frase en <code>segmentos.json</code> cambia su huella, así que con <code>--desde tts</code> solo se regeneran las frases modificadas.</p>
+</section>
+
+<section aria-labelledby="t-problemas">
+  <h2 id="t-problemas" class="prose">Problemas que aparecieron y cómo se resolvieron</h2>
+  <div class="panel" style="gap:0">
+    <div class="issue"><div class="err">Cannot load symbol cublasLtGetVersion</div><p>Una cuBLAS de otra versión tapaba la de torch. <code>instalar.sh</code> reinstala exactamente las librerías CUDA que pide torch.</p></div>
+    <div class="issue"><div class="err">Whisper: 0 segmentos, idioma «nn»</div><p>Un corte había dejado <code>voz.wav</code> vacío y se dio por bueno. Ahora las escrituras son atómicas y se comprueba que el audio no esté vacío.</p></div>
+    <div class="issue"><div class="err">CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH</div><p>Las librerías CUDA 12 para Whisper se cargaban dentro del proceso de torch (CUDA 13). Se separó Whisper en <code>venv-whisper/</code>.</p></div>
+    <div class="issue"><div class="err">Can not perform a '--user' install</div><p>La imagen fuerza <code>pip --user</code>. Dentro del venv se anula con <code>PIP_USER=0</code>.</p></div>
+    <div class="issue"><div class="err">Google: too many requests</div><p>La IP del servidor estaba limitada. NLLB pasó a ser el traductor por defecto y rellena cualquier frase que falle.</p></div>
+    <div class="issue"><div class="err">enable_text_splitting=True requires Spacy</div><p>El script parte el texto en trozos de hasta 200 caracteres antes de pasarlo a XTTS.</p></div>
+  </div>
+</section>
+
+<footer class="prose">Licencias: IndexTTS 2.5 usa la licencia de bilibili (uso comercial con permiso), XTTS v2 la no comercial CPML, y el modelo de pyannote exige aceptar sus condiciones en Hugging Face. El doblaje es para uso personal.</footer>
+</main>
+
+<script>
+(function () {
+  // ---------- calculadora de hueco ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var HOLGURA = 0.6, MAXV = 1.35, ESCALA = 70, X0 = 40;   // px por segundo
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fmt(s) { return s.toFixed(2).replace(".", ",") + " s"; }
+  function draw() {
+    var orig = +$("c-orig").value, gap = +$("c-gap").value, tts = +$("c-tts").value;
+    $("o-orig").textContent = fmt(orig); $("o-gap").textContent = fmt(gap); $("o-tts").textContent = fmt(tts);
+    var start = 0, end = orig, next = orig + gap;
+    var slot = Math.max(0.3, Math.min(next - 0.05, end + HOLGURA) - start);
+    var factor = tts / slot, tempo = factor > 1.02 ? Math.min(factor, MAXV) : 1;
+    var fin = tts / tempo, sobra = fin - slot;
+
+    var svg = $("viz"); while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var total = Math.max(next + 1.2, fin + 0.6, 8);
+    var esc = Math.min(ESCALA, (640 - X0 - 10) / total);
+    var X = function (t) { return X0 + t * esc; };
+    for (var t = 0; t <= total; t += 1) {
+      svg.appendChild(el("line", { x1: X(t), y1: 14, x2: X(t), y2: 112, style: "stroke:var(--line)" }));
+      svg.appendChild(el("text", { x: X(t) + 2, y: 10, class: "tc" }, t + " s"));
+    }
+    svg.appendChild(el("text", { x: 0, y: 36, class: "lbl" }, "orig"));
+    svg.appendChild(el("text", { x: 0, y: 66, class: "lbl" }, "hueco"));
+    svg.appendChild(el("text", { x: 0, y: 96, class: "lbl" }, "es"));
+    svg.appendChild(el("rect", { x: X(start), y: 22, width: orig * esc, height: 20, rx: 3, style: "fill:var(--h0);opacity:.55" }));
+    svg.appendChild(el("rect", { x: X(next), y: 22, width: 1.2 * esc, height: 20, rx: 3, style: "fill:var(--h1);opacity:.55" }));
+    svg.appendChild(el("text", { x: X(next) + 4, y: 36, class: "lbl", style: "fill:var(--ink)" }, "siguiente"));
+    svg.appendChild(el("rect", { x: X(start), y: 52, width: slot * esc, height: 20, rx: 3, style: "fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3" }));
+    svg.appendChild(el("rect", { x: X(start), y: 82, width: fin * esc, height: 20, rx: 3, style: "fill:" + (sobra > 0.01 ? "var(--warn)" : "var(--h0)") }));
+
+    $("v-slot").textContent = fmt(slot);
+    $("v-tempo").textContent = "×" + tempo.toFixed(2).replace(".", ",");
+    $("v-final").textContent = fmt(fin);
+    var pill = $("v-pill");
+    if (sobra > 0.01) { pill.className = "pill warn"; pill.textContent = "Se pasa " + fmt(sobra) + " y pisa lo siguiente"; }
+    else if (tempo > 1) { pill.className = "pill ok"; pill.textContent = "Cabe acelerando"; }
+    else { pill.className = "pill ok"; pill.textContent = "Cabe sin tocar"; }
+  }
+  ["c-orig", "c-gap", "c-tts"].forEach(function (id) { $(id).addEventListener("input", draw); });
+  draw();
+
+  // ---------- botones de copiar ----------
+  document.querySelectorAll("button.copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var pre = b.closest(".cmd").querySelector("pre");
+      var texto = pre.textContent;
+      function hecho() { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar"; }, 1500); }
+      function seleccionar() {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        b.textContent = "Seleccionado: Ctrl+C";
+      }
+      try {
+        navigator.clipboard.writeText(texto).then(hecho, seleccionar);
+      } catch (e) { seleccionar(); }
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var L = 140, PX = 55, T = 14, XR = L + T * PX;
+  function X(t) { return L + t * PX; }
+  var SPK = ["var(--h0)", "var(--h1)"];
+  var PH = [
+    { s: 0.5, e: 3.0, spk: 0, en: "Where were you?", es: "¿Dónde estabas?", esd: 2.9,
+      words: [["Where", 0.5], ["were", 1.1], ["you?", 1.6]] },
+    { s: 3.6, e: 4.6, spk: 1, en: "Out.", es: "Fuera.", esd: 0.9, words: [["Out.", 3.6]] },
+    { s: 6.4, e: 9.6, spk: 0, en: "That's not an answer.", es: "Eso no es una respuesta.", esd: 4.4,
+      words: [["That's", 6.4], ["not", 7.0], ["an", 7.6], ["answer.", 8.0]] },
+    { s: 11.0, e: 12.6, spk: 1, en: "It is.", es: "Lo es.", esd: 1.3, words: [["It", 11.0], ["is.", 11.6]] }
+  ];
+  // mismo cálculo que doblar.py: hueco = max(0,3; min(siguiente − 0,05; fin + 0,6) − inicio)
+  PH.forEach(function (p, i) {
+    var sig = i + 1 < PH.length ? PH[i + 1].s : T;
+    p.slot = Math.max(0.3, Math.min(sig - 0.05, p.e + 0.6) - p.s);
+  });
+
+  var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- utilidades SVG ----------
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(p, x, y, s, cls, anchor) {
+    return el("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "start" }, p, s);
+  }
+  function rng(seed) {
+    var a = (seed * 2654435761) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function wave(p, x0, x1, y, amp, fill, seed, shaped) {
+    var g = el("g", {}, p), r = rng(seed);
+    for (var x = x0; x < x1 - 2; x += 4) {
+      var u = (x - x0) / Math.max(1, x1 - x0);
+      var env = shaped === false ? 1 : Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0.04, u))), 0.5);
+      var h = Math.max(2, amp * env * (0.35 + 0.65 * r()));
+      el("rect", { x: x, y: y - h / 2, width: 2.4, height: h, rx: 1.2, style: "fill:" + fill }, g);
+    }
+    return g;
+  }
+  function speech(p, y, fillFn, amp) {
+    return PH.map(function (ph, i) {
+      var g = el("g", {}, p);
+      wave(g, X(ph.s), X(ph.e), y, amp || 30, fillFn(ph, i), i + 1);
+      return g;
+    });
+  }
+  function music(p, y) { var g = el("g", {}, p); wave(g, L, XR, y, 9, "var(--me)", 77, false); return g; }
+  function chip(p, x, y, s, anchor) {
+    var g = el("g", {}, p);
+    var t = txt(g, 0, 0, s, "t-chip");
+    var w = t.getComputedTextLength() + 22;
+    var x0 = anchor === "start" ? x : x - w / 2;
+    g.insertBefore(el("rect", { x: x0, y: y - 15, width: w, height: 24, rx: 12, "class": "chip" }), t);
+    t.setAttribute("x", x0 + 11); t.setAttribute("y", y + 1);
+    return g;
+  }
+  function words(p, ph, y, fill) {
+    var g = el("g", {}, p), x = X(ph.s), out = [];
+    ph.words.forEach(function (w) {
+      var t = txt(g, x, y, w[0], "t-word");
+      if (fill) t.style.fill = fill;
+      x += t.getComputedTextLength() + 4;
+      out.push({ el: t, at: w[1] });
+    });
+    return { g: g, list: out };
+  }
+  function fmt(s) { return s.toFixed(1).replace(".", ","); }
+
+  // ---------- animación ----------
+  function A(e, kf, dur, delay, easing, fill) {
+    return e.animate(kf, { duration: dur, delay: delay || 0, fill: fill || "both",
+                          easing: easing || "cubic-bezier(.25,.7,.25,1)" });
+  }
+  function fade(e, delay, dur, dy) {
+    dy = dy == null ? 8 : dy;
+    return A(e, [{ opacity: 0, transform: "translate(0px," + dy + "px)" },
+                 { opacity: 1, transform: "translate(0px,0px)" }], dur || 500, delay);
+  }
+  function out(e, delay, dur) { return A(e, [{ opacity: 1 }, { opacity: 0 }], dur || 400, delay, null, "forwards"); }
+  function grow(e, delay, dur, from, to, fill) {
+    e.style.transformBox = "fill-box"; e.style.transformOrigin = "0% 50%";
+    return A(e, [{ transform: "scaleX(" + (from == null ? 0 : from) + ")" },
+                 { transform: "scaleX(" + (to == null ? 1 : to) + ")" }], dur || 700, delay, null, fill);
+  }
+  function move(e, delay, dur, dx, dy, fill) {
+    return A(e, [{ transform: "translate(0px,0px)" }, { transform: "translate(" + dx + "px," + dy + "px)" }],
+             dur, delay, null, fill || "both");
+  }
+
+  // ---------- escenas ----------
+  var SCENES = [
+    { name: "Vista general", intro: true, dur: 7400, files: ["video.mkv", "video.ES.mkv"],
+      text: "Cada fila es una pista, como en una mesa de mezcla. El diálogo se aparta de la música y los efectos (la banda «M&E» de los doblajes profesionales), se sustituye por el español con una voz para cada personaje y se vuelve a juntar.",
+      build: function (g) {
+        var Y = [62, 127, 192, 257, 322];
+        var lbl = ["Original", "Diálogo", "Música+FX", "Voz ES", "Doblada"].map(function (n, k) {
+          return txt(g, 16, Y[k] + 4, n, "t-lbl");
+        });
+        [0, 5, 10].forEach(function (t) {
+          fade(el("line", { x1: X(t), y1: 30, x2: X(t), y2: 342, style: "stroke:var(--line)" }, g), 0, 400, 0);
+          fade(txt(g, X(t) + 3, 24, "00:20:" + (t < 10 ? "0" : "") + t, "t-small"), 0, 400, 0);
+        });
+        function fits(p) { return X(p.s + Math.min(p.esd, p.slot)); }
+        function drop(e, dy, delay) {
+          A(e, [{ opacity: 0, transform: "translate(0px," + dy + "px)" }, { opacity: 1, transform: "translate(0px,0px)" }], 950, delay);
+        }
+        // 1. la mezcla original
+        var orig = el("g", {}, g);
+        music(orig, Y[0]); speech(orig, Y[0], function () { return "var(--mix)"; }, 22);
+        fade(orig, 100, 600, 0); fade(lbl[0], 100);
+        // 2. se separa en diálogo (con un color por personaje) y música + efectos
+        var dia = el("g", {}, g); speech(dia, Y[1], function (p) { return SPK[p.spk]; }, 22);
+        drop(dia, -65, 1000);
+        drop(music(g, Y[2]), -130, 1000);
+        fade(lbl[1], 1000); fade(lbl[2], 1000);
+        PH.forEach(function (p, i) { fade(txt(g, X(p.s), Y[1] - 18, "«" + p.en + "»", "t-small"), 1900 + i * 150, 300, 4); });
+        // 3. el diálogo se sustituye por el español
+        PH.forEach(function (p, i) {
+          var w = el("g", {}, g); wave(w, X(p.s), fits(p), Y[3], 22, SPK[p.spk], 20 + i);
+          fade(w, 3000 + i * 250, 500, 0);
+          fade(txt(g, X(p.s), Y[3] - 18, "«" + p.es + "»", "t-small"), 3000 + i * 250, 300, 4);
+        });
+        fade(lbl[3], 3000);
+        // 4. español + música y efectos = pista doblada
+        drop(music(g, Y[4]), -130, 4800);
+        var fv = el("g", {}, g);
+        PH.forEach(function (p, i) { wave(fv, X(p.s), fits(p), Y[4], 22, SPK[p.spk], 20 + i); });
+        drop(fv, -65, 4950);
+        fade(lbl[4], 4800);
+        var lg = el("g", {}, g), lx = L;
+        [["var(--h0)", "H00 · su voz clonada"], ["var(--h1)", "H01 · otra voz distinta"], ["var(--me)", "música y efectos, sin tocar"]]
+          .forEach(function (it) {
+            el("rect", { x: lx, y: 364, width: 10, height: 10, rx: 2, style: "fill:" + it[0] }, lg);
+            var t = txt(lg, lx + 16, 373, it[1], "t-small");
+            lx += 16 + t.getComputedTextLength() + 28;
+          });
+        fade(lg, 6000, 500, 0);
+      } },
+
+    { name: "Extraer", dur: 4800, files: ["audio_orig.wav"],
+      text: "ffmpeg saca la pista de audio del vídeo y la pasa a estéreo a 44,1 kHz. El resto del proceso trabaja sobre este archivo.",
+      build: function (g) {
+        var film = el("g", {}, g);
+        el("rect", { x: L, y: 46, width: T * PX, height: 84, rx: 6, "class": "film" }, film);
+        for (var x = L + 8; x < XR - 8; x += 18) {
+          el("rect", { x: x, y: 52, width: 9, height: 7, rx: 2, "class": "hole" }, film);
+          el("rect", { x: x, y: 117, width: 9, height: 7, rx: 2, "class": "hole" }, film);
+        }
+        for (var i = 0; i < 7; i++) el("rect", { x: L + 10 + i * 109, y: 64, width: 101, height: 48, rx: 3, "class": "frame" }, film);
+        txt(film, L, 34, "video.mkv · HEVC 1080p · DDP 5.1", "t-lbl");
+        fade(film, 0, 600, -6);
+        fade(chip(g, X(T / 2), 184, "ffmpeg → estéreo · 44,1 kHz"), 700);
+        var lane = el("g", {}, g);
+        music(lane, 280);
+        speech(lane, 280, function () { return "var(--mix)"; });
+        lane.querySelectorAll("rect").forEach(function (r) {
+          var rx = +r.getAttribute("x");
+          A(r, [{ opacity: 0, transform: "translate(0px,-150px)" }, { opacity: 1, transform: "translate(0px,0px)" }],
+            800, 1100 + (rx - L) * 2.4);
+        });
+        fade(txt(g, 16, 284, "Audio", "t-lbl"), 1100);
+        fade(txt(g, XR, 336, "audio_orig.wav", "t-file", "end"), 3300);
+      } },
+
+    { name: "Separar", dur: 5600, files: ["voz.wav", "fondo.wav"],
+      text: "Demucs reconoce qué parte del sonido es voz humana y la aparta. La música y los efectos quedan intactos: serán el fondo del doblaje.",
+      build: function (g) {
+        var lbMix = txt(g, 16, 234, "Mezcla", "t-lbl");
+        var mus = music(g, 230);
+        var sp = el("g", {}, g);
+        var grey = el("g", {}, sp); speech(grey, 230, function () { return "var(--mix)"; });
+        var col = el("g", {}, sp); speech(col, 230, function () { return "var(--voice)"; });
+        A(col, [{ opacity: 0 }, { opacity: 1 }], 900, 1500);
+        out(grey, 1500, 900);
+        move(sp, 1300, 1400, 0, -110);
+        move(mus, 1300, 1400, 0, 95);
+        out(lbMix, 1200);
+        fade(chip(g, X(T / 2), 176, "Demucs · voz por un lado, el resto por otro"), 200);
+        fade(txt(g, 16, 124, "Diálogo", "t-lbl"), 2600);
+        fade(txt(g, 16, 329, "Música+FX", "t-lbl"), 2600);
+        fade(txt(g, XR, 82, "voz.wav", "t-file", "end"), 3000);
+        fade(txt(g, XR, 362, "fondo.wav", "t-file", "end"), 3000);
+      } },
+
+    { name: "Transcribir", dur: 6400, files: ["transcripcion.json"],
+      text: "Whisper escucha solo el diálogo y escribe cada palabra; un alineado forzado (wav2vec2) la coloca en el momento exacto en que se dice. También detecta el idioma.",
+      build: function (g) {
+        fade(txt(g, 16, 114, "Diálogo", "t-lbl"), 0, 300, 0);
+        var sp = el("g", {}, g); speech(sp, 110, function () { return "var(--voice)"; }); fade(sp, 0, 400, 0);
+        fade(chip(g, X(T / 2), 40, "faster-whisper · large-v3"), 200);
+        var S0 = 600, SW = 4600;
+        var ph = el("line", { x1: L, y1: 72, x2: L, y2: 236, "class": "playhead" }, g);
+        A(ph, [{ transform: "translate(0px,0px)" }, { transform: "translate(" + (T * PX) + "px,0px)" }], SW, S0, "linear");
+        PH.forEach(function (p) {
+          fade(txt(g, X(p.s), 168, fmt(p.s) + "–" + fmt(p.e) + " s", "t-small"), S0 + p.s / T * SW, 300, 4);
+          words(g, p, 194).list.forEach(function (w) { fade(w.el, S0 + w.at / T * SW, 280, 6); });
+        });
+        fade(chip(g, X(T / 2), 270, "idioma detectado: inglés (en) · 0,98"), S0 + SW + 200);
+      } },
+
+    { name: "Diarizar", dur: 6400, files: ["turnos.json", "segmentos_hablantes.json"],
+      text: "pyannote agrupa los fragmentos por timbre de voz. Cada palabra se asigna al único hablante que suena en ese instante (diarización exclusiva), y las frases se parten donde cambia la voz.",
+      build: function (g) {
+        fade(chip(g, X(T / 2), 34, "pyannote · ¿quién habla cuándo?"), 0);
+        txt(g, 16, 104, "Diálogo", "t-lbl");
+        var plain = el("g", {}, g); speech(plain, 100, function () { return "var(--voice)"; });
+        var col = el("g", {}, g); speech(col, 100, function (p) { return SPK[p.spk]; });
+        var w1 = el("g", {}, g), w2 = el("g", {}, g);
+        PH.forEach(function (p) { words(w1, p, 154); words(w2, p, 154, SPK[p.spk]); });
+        fade(txt(g, 16, 219, "H00", "t-lbl"), 400); fade(txt(g, 16, 259, "H01", "t-lbl"), 400);
+        PH.forEach(function (p, i) {
+          var r = el("rect", { x: X(p.s), y: p.spk ? 246 : 206, width: (p.e - p.s) * PX, height: 18, rx: 4,
+                               style: "fill:" + SPK[p.spk] }, g);
+          grow(r, 700 + i * 350, 600);
+        });
+        A(col, [{ opacity: 0 }, { opacity: 1 }], 900, 2400); out(plain, 2400, 900);
+        A(w2, [{ opacity: 0 }, { opacity: 1 }], 900, 2400); out(w1, 2400, 900);
+        fade(txt(g, XR, 219, "5,7 s · quien más habla", "t-small", "end"), 3800);
+        fade(txt(g, XR, 259, "2,6 s", "t-small", "end"), 3900);
+        fade(txt(g, L, 310, "regla: un trozo de menos de 2 palabras o 0,6 s se une a su vecino", "t-small"), 4400);
+      } },
+
+    { name: "Traducir", dur: 6600, files: ["segmentos.json", "subtitulos_es.srt"],
+      text: "Cada frase se traduce al español (Hy-MT2 en la GPU, o Claude si hay clave). El español suele durar más que el original; eso se resuelve al mezclar.",
+      build: function (g) {
+        fade(chip(g, X(T / 2), 30, "Hy-MT2-7B en la GPU · o Claude"), 0);
+        txt(g, 16, 84, "Diálogo", "t-lbl");
+        speech(g, 80, function (p) { return SPK[p.spk]; }, 18);
+        PH.forEach(function (p, i) {
+          var card = el("g", {}, g);
+          var r = el("rect", { x: X(p.s), y: 116, width: 10, height: 52, rx: 8, "class": "card", style: "stroke:" + SPK[p.spk] }, card);
+          var en = txt(card, X(p.s) + 8, 147, p.en, "t-word");
+          var es = txt(card, X(p.s) + 8, 147, p.es, "t-word");
+          r.setAttribute("width", Math.max((p.e - p.s) * PX, Math.max(en.getComputedTextLength(), es.getComputedTextLength()) + 16));
+          fade(card, 200 + i * 150, 400);
+          A(en, [{ opacity: 1, transform: "translate(0px,0px)" }, { opacity: 0, transform: "translate(0px,-10px)" }], 400, 1300 + i * 450, null, "forwards");
+          fade(es, 1550 + i * 450, 450, 10);
+          var o = el("rect", { x: X(p.s), y: 190, width: (p.e - p.s) * PX, height: 8, rx: 2, "class": "dur-orig" }, g);
+          fade(o, 3400, 300, 0);
+          grow(el("rect", { x: X(p.s), y: 206, width: p.esd * PX, height: 8, rx: 2, style: "fill:" + SPK[p.spk] }, g), 3700 + i * 200, 600);
+        });
+        fade(txt(g, 16, 198, "original", "t-small"), 3400);
+        fade(txt(g, 16, 214, "español", "t-small"), 3600);
+        fade(txt(g, X(6.4), 238, "más larga que la original", "t-small t-warn"), 5000);
+        fade(txt(g, L, 300, "segmentos.json · subtitulos_es.srt", "t-file"), 5400);
+      } },
+
+    { name: "Voces", dur: 6400, files: ["voces.json", "ref/H00.wav", "ref/H01.wav"],
+      text: "De cada hablante se juntan unos 15 segundos de voz limpia, en turnos de al menos 1,5 s sin nadie hablando encima. Esa muestra es la que se va a clonar.",
+      build: function (g) {
+        fade(chip(g, X(T / 2), 30, "muestras limpias de cada voz"), 0);
+        txt(g, 16, 94, "Diálogo", "t-lbl");
+        speech(g, 90, function (p) { return SPK[p.spk]; });
+        PH.forEach(function (p, i) {
+          fade(el("rect", { x: X(p.s) - 4, y: 66, width: (p.e - p.s) * PX + 8, height: 48, rx: 6, "class": "outline",
+                            style: "stroke:" + SPK[p.spk] }, g), 400 + i * 250, 400, 0);
+        });
+        var b0 = el("g", {}, g), b1 = el("g", {}, g);
+        el("rect", { x: 150, y: 236, width: 350, height: 90, rx: 10, "class": "box", style: "stroke:var(--h0)" }, b0);
+        txt(b0, 150, 226, "ref/H00.wav", "t-file");
+        el("rect", { x: 560, y: 236, width: 350, height: 90, rx: 10, "class": "box", style: "stroke:var(--h1)" }, b1);
+        txt(b1, 560, 226, "ref/H01.wav", "t-file");
+        fade(b0, 800); fade(b1, 900);
+        var dest = [166, 576, 166 + 2.5 * PX + 10, 576 + 1.0 * PX + 10];
+        PH.forEach(function (p, i) {
+          var c = el("g", {}, g);
+          wave(c, X(p.s), X(p.e), 90, 30, SPK[p.spk], i + 1);
+          move(c, 1700 + i * 350, 1100, dest[i] - X(p.s), 191);
+        });
+        fade(txt(g, 150, 352, "tono ≈ 118 Hz · voz grave", "t-small"), 3800);
+        fade(txt(g, 560, 352, "tono ≈ 205 Hz · voz aguda", "t-small"), 3900);
+        fade(txt(g, XR, 380, "en la película se juntan ~15 s por hablante", "t-small", "end"), 4400);
+      } },
+
+    { name: "TTS", dur: 8200, files: ["tts/00000_….wav", "tts/00001_….wav", "…"],
+      text: "IndexTTS 2.5 lee cada frase en español con el timbre de su hablante y la emoción de la frase original: risas, llantos, gritos.",
+      build: function (g) {
+        fade(chip(g, X(T / 2), 30, "IndexTTS 2.5 · timbre + emoción de cada frase"), 0);
+        [0, 1].forEach(function (k) {
+          var b = el("g", {}, g), y = k ? 200 : 80;
+          el("rect", { x: 16, y: y, width: 112, height: 50, rx: 8, "class": "box", style: "stroke:" + SPK[k] }, b);
+          txt(b, 26, y + 17, "ref H0" + k, "t-lbl");
+          wave(b, 26, 118, y + 34, 14, SPK[k], 40 + k);
+          fade(b, 100 + k * 150);
+        });
+        var names = ["00000_9c1e4a", "00001_51b0d7", "00002_e83f12", "00003_2a6cc9"];
+        PH.forEach(function (p, i) {
+          var y = 96 + i * 62, r0 = 500 + i * 1300;
+          var dot = el("circle", { cx: 160, cy: y - 5, r: 5, style: "fill:" + SPK[p.spk] }, g);
+          fade(dot, r0, 300, 0);
+          fade(txt(g, 174, y, p.es, "t-word"), r0);
+          fade(txt(g, 420, y, "→", "t-lbl"), r0 + 300, 300, 0);
+          var good = el("g", {}, g); wave(good, 460, 460 + p.esd * PX, y - 5, 26, SPK[p.spk], 10 + i);
+          var file = txt(g, 470 + p.esd * PX, y, "tts/" + names[i] + ".wav", "t-small");
+          if (i < 3) {
+            grow(good, r0 + 500, 700);
+            fade(file, r0 + 1100, 300, 0);
+          } else {
+            var bad = el("g", {}, g); wave(bad, 460, 460 + 3.6 * PX, y - 5, 26, "var(--warn)", 31);
+            grow(bad, r0 + 500, 800);
+            var note = txt(g, 460, y + 26, "demasiado larga → se repite con temperatura 0,75", "t-small t-warn");
+            fade(note, r0 + 1300, 300, 0);
+            out(bad, r0 + 2300, 400);
+            grow(good, r0 + 2500, 700);
+            out(note, r0 + 3200, 300);
+            fade(file, r0 + 3100, 300, 0);
+          }
+        });
+        fade(txt(g, 160, 360, "cada frase se guarda aparte: si se corta, sigue por donde iba", "t-small"), 7400);
+      } },
+
+    { name: "Mezclar", dur: 9200, files: ["audio_es.m4a"],
+      text: "Cada frase se coloca donde empezaba la original. Si no cabe en su hueco (puede pasarse 0,6 s del final), Rubber Band la acelera sin cambiar el tono, como mucho ×1,35. Luego se suma a la música y los efectos, y el volumen final se iguala al original (EBU R128).",
+      build: function (g) {
+        var lv = txt(g, 16, 114, "Voz ES", "t-lbl");
+        var slots = el("g", {}, g);
+        PH.forEach(function (p, i) {
+          fade(el("rect", { x: X(p.s), y: 86, width: p.slot * PX, height: 48, rx: 6, "class": "slot" }, slots), 200 + i * 150, 400, 0);
+        });
+        var lh = txt(g, X(0.5), 78, "hueco", "t-small t-acc"); fade(lh, 400, 300, 0);
+        var voice = el("g", {}, g);
+        var c = PH[2], factor = c.esd / c.slot;
+        PH.forEach(function (p, i) {
+          var cg = el("g", {}, voice), inner = el("g", {}, cg);
+          wave(inner, X(p.s), X(p.s + p.esd), 110, 30, SPK[p.spk], 10 + i);
+          if (i === 2) {
+            var warn = el("g", {}, inner); wave(warn, X(p.s), X(p.s + p.esd), 110, 30, "var(--warn)", 12);
+            A(warn, [{ opacity: 0 }, { opacity: 1 }], 400, 2600);
+            out(warn, 4300, 500);
+            grow(inner, 3400, 900, 1, 1 / factor);
+          }
+          A(cg, [{ opacity: 0, transform: "translate(0px,-50px)" }, { opacity: 1, transform: "translate(0px,0px)" }], 600, 900 + i * 350);
+        });
+        var n1 = txt(g, X(6.4), 158, "no cabe en su hueco", "t-small t-warn");
+        fade(n1, 2600, 300, 0); out(n1, 4300, 300);
+        var n2 = txt(g, X(6.4), 158, "×" + factor.toFixed(2).replace(".", ",") + " · más rápida, mismo tono", "t-small t-acc");
+        fade(n2, 4500, 300, 0);
+        var n3 = txt(g, X(0.5), 158, "volumen igualado al original", "t-small");
+        fade(n3, 5000, 300, 0);
+        var bg = music(g, 220);
+        var lm = txt(g, 16, 224, "Música+FX", "t-lbl");
+        fade(bg, 5400, 500, 0); fade(lm, 5400);
+        [slots, lh, n2, n3, lv, lm].forEach(function (e) { out(e, 6400, 400); });
+        move(voice, 6600, 1200, 0, 220, "forwards");
+        move(bg, 6600, 1200, 0, 110, "forwards");
+        fade(txt(g, 16, 334, "Doblada", "t-lbl"), 7800);
+        fade(txt(g, XR, 376, "audio_es.m4a", "t-file", "end"), 8000);
+      } },
+
+    { name: "Mux", dur: 7400, files: ["video.ES.mkv"],
+      text: "La pista española y los subtítulos se añaden al vídeo sin recodificar la imagen ni el audio original. La pista doblada queda marcada como predeterminada.",
+      build: function (g) {
+        var box = el("g", {}, g);
+        el("rect", { x: 170, y: 40, width: 620, height: 296, rx: 14, "class": "mkv" }, box);
+        txt(box, 196, 76, "video.ES.mkv", "t-head");
+        txt(box, 196, 98, "Matroska · lo original se copia tal cual", "t-small");
+        fade(box, 0, 500);
+        var rows = [
+          ["Vídeo · HEVC 1080p 10 bit", "copiado", false],
+          ["Audio · inglés DDP 5.1", "copiado", false],
+          ["Audio · Español (doblaje IA) · AAC", "predeterminada", true],
+          ["Subtítulos · Español (SRT)", "nuevo", true]
+        ];
+        rows.forEach(function (r, k) {
+          var y = 116 + k * 52, gr = el("g", {}, g);
+          el("rect", { x: 196, y: y, width: 568, height: 40, rx: 8, "class": r[2] ? "row-hi" : "row" }, gr);
+          txt(gr, 214, y + 25, r[0], "t-word");
+          txt(gr, 748, y + 25, r[1], r[2] ? "t-small t-acc" : "t-small", "end");
+          if (k === 2) {
+            [[530, 575, 0], [580, 600, 1], [605, 650, 0]].forEach(function (s, j) { wave(gr, s[0], s[1], y + 20, 18, SPK[s[2]], 60 + j); });
+          }
+          if (r[2]) {
+            A(gr, [{ opacity: 0, transform: "translate(70px,0px)" }, { opacity: 1, transform: "translate(0px,0px)" }], 700, 2000 + (k - 2) * 1200);
+          } else {
+            fade(gr, 500 + k * 400);
+          }
+        });
+        fade(txt(g, 480, 372, "Listo: abre el .mkv y elige la pista en español", "t-word", "middle"), 4600);
+      } }
+  ];
+
+  // ---------- motor ----------
+  var svg = document.getElementById("stage");
+  var bar = document.getElementById("bar");
+  var bPlay = document.getElementById("b-play");
+  var stepsEl = document.getElementById("steps");
+  var idx = 0, playing = !reduced, elapsed = 0, last = null, sceneG = null, ended = false, HOLD = 1400;
+
+  SCENES.forEach(function (s, i) {
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = s.intro ? "<span></span>" : "<b>" + i + "</b><span></span>";
+    b.querySelector("span").textContent = s.name;
+    // debajo del nombre: una línea con el tiempo y otra con las herramientas,
+    // copiadas de las etiquetas que la etapa tiene en «Las nueve etapas»
+    var etapa = s.intro ? null : document.querySelectorAll(".stages .stage")[i - 1];
+    var tags = etapa ? Array.prototype.slice.call(etapa.querySelectorAll(".tag")) : [];
+    var esTiempo = function (t) { return /\d\s*(min|h)\s*$/.test(t.textContent.trim()); };
+    var lineas = s.intro
+      ? [["~1–2 h en total"], ["5 pistas · 9 etapas"]]
+      : [tags.filter(function (t) { return esTiempo(t) || t.classList.contains("gpu"); })
+              .sort(function (a, b) { return esTiempo(b) - esTiempo(a); }),          // tiempo · GPU
+         tags.filter(function (t) { return !esTiempo(t) && !t.classList.contains("gpu"); })];
+    lineas.forEach(function (grupo, n) {
+      if (!grupo.length) return;
+      var linea = document.createElement("span");
+      linea.className = "st-tags" + (n === 0 ? " st-time" : "");
+      grupo.forEach(function (t, k) {
+        if (k) linea.appendChild(document.createTextNode(" · "));
+        var e = document.createElement("span");
+        e.textContent = typeof t === "string" ? t : t.textContent;
+        if (t.classList && t.classList.contains("gpu")) e.className = "gpu";
+        if (t.classList && t.classList.contains("net")) e.className = "net";
+        linea.appendChild(e);
+      });
+      b.appendChild(linea);
+    });
+    b.addEventListener("click", function () { show(i, true); });
+    li.appendChild(b); stepsEl.appendChild(li);
+  });
+
+  // solo las animaciones de la escena (no las transiciones del resto de la página)
+  function anims() { return svg.getAnimations ? svg.getAnimations({ subtree: true }) : []; }
+
+  function show(i, autoplay) {
+    anims().forEach(function (a) { a.cancel(); });
+    if (sceneG) sceneG.remove();
+    sceneG = el("g", {}, svg);
+    idx = i; elapsed = 0; ended = false;
+    SCENES[i].build(sceneG);
+    if (reduced) { anims().forEach(function (a) { a.finish(); }); playing = false; }
+    else {
+      playing = autoplay !== false;
+      if (!playing) anims().forEach(function (a) { a.pause(); });
+    }
+    ui();
+  }
+
+  function setPlaying(v) {
+    if (reduced) return;
+    if (v && ended) { show(idx === SCENES.length - 1 ? 0 : idx, true); return; }
+    playing = v;
+    anims().forEach(function (a) {
+      if (v && a.playState === "paused") a.play();
+      if (!v && a.playState === "running") a.pause();
+    });
+    ui();
+  }
+
+  function ui() {
+    var s = SCENES[idx];
+    document.getElementById("cap-count").textContent = s.intro ? "Antes de empezar"
+      : "Etapa " + idx + " de " + (SCENES.length - 1);
+    document.getElementById("cap-title").textContent = s.name;
+    document.getElementById("cap-text").textContent = s.text;
+    var f = document.getElementById("cap-files"); f.textContent = "";
+    s.files.forEach(function (n) { var c = document.createElement("code"); c.textContent = n; f.appendChild(c); });
+    bPlay.textContent = reduced ? "Animación reducida" : ended ? "Repetir" : playing ? "Pausa" : "Reproducir";
+    bPlay.disabled = reduced;
+    stepsEl.querySelectorAll("button").forEach(function (b, i) {
+      if (i === idx) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      b.classList.toggle("done", i < idx);
+    });
+    if (reduced) bar.style.width = "100%";
+  }
+
+  function tick(ts) {
+    if (last == null) last = ts;
+    var dt = Math.min(100, ts - last); last = ts;
+    if (playing && !ended) {
+      elapsed += dt;
+      if (elapsed >= SCENES[idx].dur + HOLD) {
+        if (idx < SCENES.length - 1) show(idx + 1, true);
+        else { ended = true; playing = false; ui(); }
+      }
+    }
+    if (!reduced) bar.style.width = Math.min(100, elapsed / SCENES[idx].dur * 100) + "%";
+    requestAnimationFrame(tick);
+  }
+
+  document.getElementById("b-prev").addEventListener("click", function () { show(Math.max(0, idx - 1), true); });
+  document.getElementById("b-next").addEventListener("click", function () { show(Math.min(SCENES.length - 1, idx + 1), true); });
+  bPlay.addEventListener("click", function () { setPlaying(!playing); });
+  var section = document.getElementById("anim");
+  section.addEventListener("keydown", function (e) {
+    if (e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+    if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowRight") show(Math.min(SCENES.length - 1, idx + 1), true);
+    else if (e.key === "ArrowLeft") show(Math.max(0, idx - 1), true);
+  });
+
+  // empieza a reproducirse la primera vez que la animación se ve en pantalla
+  function start() {
+    show(0, false);
+    requestAnimationFrame(tick);
+    if (reduced) return;
+    if (!("IntersectionObserver" in window)) { show(0, true); return; }
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { io.disconnect(); show(0, true); }
+    }, { threshold: 0.35 });
+    io.observe(svg);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start, start); else start();
+})();
+</script>
+</body>
+</html>

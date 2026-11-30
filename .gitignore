@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Entornos virtuales y modelos que crea instalar.sh
+venv/
+venv-*/
+.venv/
+index-tts/
+
+# Resultados del doblaje (carpeta por defecto de --salida)
+salida/
+
+# Vídeos, audio y subtítulos (demasiado grandes o generados)
+*.mkv
+*.mp4
+*.avi
+*.mov
+*.wav
+*.m4a
+*.mp3
+*.flac
+*.srt
+
+# Claves y configuración local
+.env
+*.env
+
+# Jupyter y sistema
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+desktop.ini
